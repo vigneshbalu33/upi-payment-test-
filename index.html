@@ -4,59 +4,87 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#101827">
-<title>UPI Pay Button Test</title>
+<title>UPI Intent Compatibility Lab</title>
 <style>
 :root{color-scheme:dark;--bg:#0b1220;--panel:#121e30;--line:#26364d;--muted:#9aabc2;--text:#edf4ff;--blue:#70a5ff;--green:#42d6a4}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 15% 0%,#1b3150 0,transparent 36%),var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
-main{max-width:620px;margin:auto;padding:28px 18px 56px}.eyebrow{color:var(--green);font-size:12px;font-weight:800;letter-spacing:.14em;text-transform:uppercase}
+main{max-width:680px;margin:auto;padding:28px 18px 56px}.eyebrow{color:var(--green);font-size:12px;font-weight:800;letter-spacing:.14em;text-transform:uppercase}
 h1{font-size:clamp(28px,6vw,42px);line-height:1.1;margin:8px 0}p{color:var(--muted)}.panel{background:rgba(18,30,48,.94);border:1px solid var(--line);border-radius:18px;padding:20px;margin:18px 0;box-shadow:0 12px 36px #0003}
 label{display:block;font-weight:650;margin:14px 0 6px}input{width:100%;background:#0b1525;color:var(--text);border:1px solid #354861;border-radius:10px;padding:13px;font:inherit;outline:none}input:focus{border-color:var(--blue)}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}button{width:100%;border:0;border-radius:12px;padding:16px 12px;background:var(--green);color:#071426;font-weight:850;font-size:17px;cursor:pointer;margin-top:18px}
-small,.muted{color:var(--muted)}.result{overflow-wrap:anywhere;background:#091321;border:1px solid var(--line);padding:12px;border-radius:10px;color:#c8dcfa;font-size:13px;min-height:48px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.buttons{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+button{width:100%;border:0;border-radius:12px;padding:14px 12px;background:var(--green);color:#071426;font-weight:850;font-size:15px;cursor:pointer;margin-top:8px}button.secondary{background:#29405d;color:var(--text)}button.blue{background:var(--blue);color:#071426}
+small,.muted{color:var(--muted)}.result{overflow-wrap:anywhere;background:#091321;border:1px solid var(--line);padding:12px;border-radius:10px;color:#c8dcfa;font-size:12px;min-height:48px;white-space:pre-wrap}
 .note{border-left:3px solid #e9b65b;padding:10px 13px;background:#3a2c171f;color:#e8d7b6;border-radius:5px}.status{font-size:13px;color:var(--green);min-height:20px;margin-top:12px}
-@media(max-width:520px){.grid{grid-template-columns:1fr}.panel{padding:16px}}
+@media(max-width:520px){.grid,.buttons{grid-template-columns:1fr}.panel{padding:16px}}
 </style>
 </head>
 <body><main>
-<div class="eyebrow">Standalone UPI payment test</div>
-<h1>Pay with UPI</h1>
-<p>Enter the payment details and tap Pay Now. Your phone will hand the payment request to an installed UPI app.</p>
+<div class="eyebrow">Standalone UPI diagnostic</div>
+<h1>UPI Intent Compatibility Lab</h1>
+<p>Test different Android launch formats using the same UPI payee and amount. No QR codes and no gateway.</p>
 <div class="panel">
 <h2>Payment details</h2>
 <label for="vpa">Payee UPI ID</label><input id="vpa" value="9788761210@axisbank" autocomplete="off" spellcheck="false">
 <label for="name">Payee name</label><input id="name" value="Card EMI Payment" autocomplete="off">
 <div class="grid">
 <div><label for="amount">Amount (INR)</label><input id="amount" type="number" min="1" step="0.01" value="10" inputmode="decimal"></div>
-<div><label for="note">Payment note</label><input id="note" value="UPI Payment Test"></div>
+<div><label for="note">Payment note</label><input id="note" value="UPI Intent Test"></div>
 </div>
-<button id="pay" type="button" onclick="payNow()">Pay Now</button>
-<div id="status" class="status" role="status" aria-live="polite"></div>
+<div id="status" class="status" role="status" aria-live="polite">Choose one launch test below.</div>
 </div>
 <div class="panel">
-<h2>Payment request</h2>
-<div id="generated" class="result">Enter valid payment details.</div>
-<p class="note"><strong>Important:</strong> This button only opens a UPI payment request. The customer must check the payee and amount, approve the payment in their UPI app and enter their UPI PIN if requested. A website cannot complete or guarantee a bank transfer by itself. Confirm the payment in the UPI app or bank account before treating it as paid.</p>
+<h2>Launch tests</h2>
+<p>Use the same amount for each test. Try one button at a time and record the exact result.</p>
+<button onclick="launch('standard')">Test 1 · Standard UPI link</button>
+<button class="blue" onclick="launch('android')">Test 2 · Android intent chooser</button>
+<div class="buttons">
+<button class="secondary" onclick="launch('gpay')">Test 3 · Google Pay</button>
+<button class="secondary" onclick="launch('phonepe')">Test 4 · PhonePe</button>
+<button class="secondary" onclick="launch('paytm')">Test 5 · Paytm</button>
+<button class="secondary" onclick="launch('plain')">Test 6 · Payee only, no amount</button>
 </div>
-<p><small>Standalone test page. It does not connect to Card EMI Tracker, Supabase or any customer records. It does not collect UPI PINs or OTPs.</small></p>
+</div>
+<div class="panel">
+<h2>Generated request</h2>
+<div id="generated" class="result">Edit details to generate a payment request.</div>
+<button class="secondary" onclick="copyRequest()">Copy current request</button>
+<p class="note"><strong>Safety:</strong> These buttons only hand a payment request to Android or a UPI app. They cannot complete a transfer or confirm settlement. Always verify the recipient and amount inside the app. Never share your UPI PIN or OTP. Use only a small test payment you are comfortable making.</p>
+</div>
+<p><small>Standalone test page. No QR code, payment gateway, Supabase, customer records, PIN collection or OTP collection.</small></p>
 </main>
 <script>
 const el=id=>document.getElementById(id);
-function makePaymentUri(){
+let currentRequest='';
+const packages={
+ gpay:'com.google.android.apps.nbu.paisa.user',
+ phonepe:'com.phonepe.app',
+ paytm:'net.one97.paytm'
+};
+function paramsFor(mode){
  const pa=el('vpa').value.trim(),pn=el('name').value.trim(),amount=Number(el('amount').value),tn=el('note').value.trim();
  if(!pa||! /^[^\s@]+@[^\s@]+$/.test(pa))throw Error('Enter a valid UPI ID.');
- if(!Number.isFinite(amount)||amount<=0)throw Error('Enter an amount greater than zero.');
- const params=new URLSearchParams();
- params.set('pa',pa);if(pn)params.set('pn',pn);
- params.set('am',amount.toFixed(2));params.set('cu','INR');if(tn)params.set('tn',tn);
- return 'upi://pay?'+params.toString();
+ if(mode!=='plain'&&(!Number.isFinite(amount)||amount<=0))throw Error('Enter an amount greater than zero.');
+ const p=new URLSearchParams();p.set('pa',pa);if(pn)p.set('pn',pn);
+ if(mode!=='plain'){p.set('am',amount.toFixed(2));p.set('cu','INR');if(tn)p.set('tn',tn);}
+ return p;
 }
-function refresh(){try{el('generated').textContent=makePaymentUri();}catch(e){el('generated').textContent=e.message;}}
-function payNow(){
+function build(mode){
+ const p=paramsFor(mode),query=p.toString();
+ if(mode==='standard'||mode==='plain')return 'upi://pay?'+query;
+ const encoded='pay?'+query;
+ if(mode==='android')return 'intent://'+encoded+'#Intent;scheme=upi;action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;end';
+ if(packages[mode])return 'intent://'+encoded+'#Intent;scheme=upi;action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;package='+packages[mode]+';end';
+ throw Error('Unsupported test.');
+}
+function launch(mode){
  try{
-  const uri=makePaymentUri();
-  el('status').textContent='Opening your UPI app. Verify the recipient and amount, then approve the payment in the app.';
-  window.location.href=uri;
+  const request=build(mode);currentRequest=request;el('generated').textContent=request;
+  const labels={standard:'Standard UPI link',android:'Android intent chooser',gpay:'Google Pay targeted intent',phonepe:'PhonePe targeted intent',paytm:'Paytm targeted intent',plain:'UPI payee only without amount'};
+  el('status').textContent='Launching '+labels[mode]+'. Check the payee and amount in the app before approving.';
+  window.location.href=request;
  }catch(e){el('status').textContent=e.message;}
 }
+function refresh(){try{currentRequest=build('standard');el('generated').textContent=currentRequest;}catch(e){currentRequest='';el('generated').textContent=e.message;}}
+async function copyRequest(){if(!currentRequest)refresh();if(!currentRequest)return;try{await navigator.clipboard.writeText(currentRequest);el('status').textContent='Request copied.';}catch(e){el('status').textContent='Clipboard unavailable. Select and copy the request shown above.';}}
 ['vpa','name','amount','note'].forEach(id=>el(id).addEventListener('input',refresh));refresh();
 </script></body></html>
