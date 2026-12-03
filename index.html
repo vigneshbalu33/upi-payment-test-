@@ -33,6 +33,18 @@ small,.muted{color:var(--muted)}.result{overflow-wrap:anywhere;background:#09132
 <div id="status" class="status" role="status" aria-live="polite">Choose one launch test below.</div>
 </div>
 <div class="panel">
+<h2>Alternative · Pay by mobile number</h2>
+<p>Use this when a UPI app warns about paying the UPI ID. The customer searches your mobile number inside their own UPI app. The number is entered by you here and is not saved or sent to this website.</p>
+<label for="mobile">Your UPI registered mobile number</label><input id="mobile" type="tel" inputmode="numeric" maxlength="10" placeholder="Enter your 10 digit mobile number" autocomplete="off">
+<div class="grid">
+<button class="blue" onclick="copyMobile()">Copy mobile number</button>
+<button class="secondary" onclick="copyAmount()">Copy payment amount</button>
+</div>
+<div class="result" id="mobileGuide">Enter your mobile number to prepare customer instructions.</div>
+<p class="note">Customer steps: Open Google Pay, PhonePe or Paytm → choose Pay to mobile number or search contacts → enter/select your number → verify your name and bank account → enter the amount → pay. Availability depends on the app and whether your number is registered for UPI.</p>
+<div id="mobileStatus" class="status" role="status" aria-live="polite"></div>
+</div>
+<div class="panel">
 <h2>Launch tests</h2>
 <p>Use the same amount for each test. Try one button at a time and record the exact result.</p>
 <button onclick="launch('standard')">Test 1 · Standard UPI link</button>
@@ -84,7 +96,23 @@ function launch(mode){
   window.location.href=request;
  }catch(e){el('status').textContent=e.message;}
 }
-function refresh(){try{currentRequest=build('standard');el('generated').textContent=currentRequest;}catch(e){currentRequest='';el('generated').textContent=e.message;}}
+function refresh(){try{currentRequest=build('standard');el('generated').textContent=currentRequest;}catch(e){currentRequest='';el('generated').textContent=e.message;}refreshMobileGuide();}
+function refreshMobileGuide(){
+ const n=el('mobile').value.replace(/\\D/g,'').slice(0,10);
+ el('mobileGuide').textContent=n.length===10?'Customer can search this number in their UPI app: '+n+'\\nAmount to enter: ₹'+Number(el('amount').value||0).toFixed(2):'Enter your 10 digit mobile number to prepare customer instructions.';
+}
+async function copyMobile(){
+ const n=el('mobile').value.replace(/\\D/g,'');
+ if(n.length!==10){el('mobileStatus').textContent='Enter a valid 10 digit mobile number first.';return;}
+ try{await navigator.clipboard.writeText(n);el('mobileStatus').textContent='Mobile number copied. Share it only with the intended payer.';}
+ catch(e){el('mobileStatus').textContent='Clipboard unavailable. Select and copy the number from the field.';}
+}
+async function copyAmount(){
+ const a=Number(el('amount').value);
+ if(!Number.isFinite(a)||a<=0){el('mobileStatus').textContent='Enter a valid amount first.';return;}
+ try{await navigator.clipboard.writeText(a.toFixed(2));el('mobileStatus').textContent='Amount copied.';}
+ catch(e){el('mobileStatus').textContent='Amount: ₹'+a.toFixed(2);}
+}
 async function copyRequest(){if(!currentRequest)refresh();if(!currentRequest)return;try{await navigator.clipboard.writeText(currentRequest);el('status').textContent='Request copied.';}catch(e){el('status').textContent='Clipboard unavailable. Select and copy the request shown above.';}}
-['vpa','name','amount','note'].forEach(id=>el(id).addEventListener('input',refresh));refresh();
+['vpa','name','amount','note','mobile'].forEach(id=>el(id).addEventListener('input',refresh));refresh();
 </script></body></html>
