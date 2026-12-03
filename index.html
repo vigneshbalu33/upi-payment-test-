@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101827">
+<title>UPI Intent Test Lab</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1220;--panel:#121e30;--line:#26364d;--muted:#9aabc2;--text:#edf4ff;--blue:#70a5ff;--green:#42d6a4}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 15% 0%,#1b3150 0,transparent 36%),var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+main{max-width:760px;margin:auto;padding:28px 18px 56px}.eyebrow{color:var(--green);font-size:12px;font-weight:800;letter-spacing:.14em;text-transform:uppercase}
+h1{font-size:clamp(28px,6vw,42px);line-height:1.1;margin:8px 0}p{color:var(--muted)}.panel{background:rgba(18,30,48,.94);border:1px solid var(--line);border-radius:18px;padding:20px;margin:18px 0;box-shadow:0 12px 36px #0003}
+label{display:block;font-weight:650;margin:14px 0 6px}input{width:100%;background:#0b1525;color:var(--text);border:1px solid #354861;border-radius:10px;padding:13px;font:inherit;outline:none}input:focus{border-color:var(--blue)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.buttons{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}
+button{border:0;border-radius:11px;padding:13px 12px;background:var(--blue);color:#071426;font-weight:800;font-size:14px;cursor:pointer}button.secondary{background:#253750;color:var(--text)}button.green{background:var(--green)}
+small,.muted{color:var(--muted)}.result{overflow-wrap:anywhere;background:#091321;border:1px solid var(--line);padding:12px;border-radius:10px;color:#c8dcfa;font-size:13px;min-height:48px}
+.note{border-left:3px solid #e9b65b;padding:10px 13px;background:#3a2c171f;color:#e8d7b6;border-radius:5px}
+.status{font-size:13px;color:var(--green);min-height:20px;margin-top:10px}
+ol{padding-left:20px;color:var(--muted)}li{margin:7px 0}
+@media(max-width:520px){.grid,.buttons{grid-template-columns:1fr}.panel{padding:16px}}
+</style>
+</head>
+<body><main>
+<div class="eyebrow">Standalone diagnostic tool</div>
+<h1>UPI Intent Test Lab</h1>
+<p>Compare how your phone's UPI apps handle payment links. This page does not process or verify payments.</p>
+<div class="panel">
+<h2>Payment details</h2>
+<label for="vpa">Payee UPI ID</label><input id="vpa" value="9788761210@axisbank" autocomplete="off" spellcheck="false">
+<div class="grid">
+<div><label for="name">Payee name</label><input id="name" value="Card EMI Payment"></div>
+<div><label for="amount">Test amount (INR)</label><input id="amount" type="number" min="1" step="0.01" value="10"></div>
+</div>
+<label for="note">Payment note</label><input id="note" value="UPI Intent Test">
+<div class="buttons">
+<button class="green" onclick="launch('amount')">Test 1 · With amount</button>
+<button onclick="launch('plain')">Test 2 · No amount</button>
+<button class="secondary" onclick="launch('note')">Test 3 · Amount + note</button>
+<button class="secondary" onclick="launch('reference')">Test 4 · With transaction ref</button>
+</div>
+<div id="status" class="status" role="status"></div>
+</div>
+<div class="panel">
+<h2>Generated UPI link</h2>
+<div id="generated" class="result">Edit the details to generate a link.</div>
+<div class="buttons">
+<button class="secondary" onclick="copyLink()">Copy UPI link</button>
+<button class="secondary" onclick="copyDetails()">Copy UPI ID + amount</button>
+</div>
+</div>
+<div class="panel">
+<h2>How to test</h2>
+<ol>
+<li>Open this page on the phone where the UPI apps are installed.</li>
+<li>Try Test 1, then Test 2 using the same payee and amount.</li>
+<li>Note which UPI app opens and the exact error, if any.</li>
+<li>Repeat with another UPI app if available.</li>
+</ol>
+<p class="note"><strong>Safety:</strong> Verify the recipient name, UPI ID and amount inside your UPI app before proceeding. Use a small test amount only. Never share your UPI PIN or OTP. A successful app launch is not proof of payment; confirm any real transfer in your bank or UPI app.</p>
+</div>
+<p><small>All link generation happens locally in your browser. No Supabase, customer data, payment history, analytics or credentials are used.</small></p>
+</main>
+<script>
+const el=id=>document.getElementById(id);
+let currentLink='';
+function build(mode){
+ const pa=el('vpa').value.trim(),pn=el('name').value.trim(),am=el('amount').value.trim(),tn=el('note').value.trim();
+ if(!pa||!pa.includes('@')) throw Error('Enter a valid UPI ID, for example name@bank.');
+ if(mode!=='plain'&&(!(Number(am)>0)||!Number.isFinite(Number(am)))) throw Error('Enter a valid amount greater than zero.');
+ const p=new URLSearchParams();p.set('pa',pa);if(pn)p.set('pn',pn);
+ if(mode!=='plain'){p.set('am',Number(am).toFixed(2));p.set('cu','INR');}
+ if(mode==='note'&&tn)p.set('tn',tn);
+ if(mode==='reference'){p.set('cu','INR');if(tn)p.set('tn',tn);p.set('tr','EMITEST'+Date.now());}
+ if(mode==='plain')p.set('cu','INR');
+ return 'upi://pay?'+p.toString();
+}
+function refresh(){try{currentLink=build('amount');el('generated').textContent=currentLink;}catch(e){currentLink='';el('generated').textContent=e.message;}}
+function launch(mode){try{const url=build(mode);currentLink=url;el('generated').textContent=url;el('status').textContent='Launching UPI app… Check the payee details before paying.';window.location.href=url;}catch(e){el('status').textContent=e.message;}}
+async function copyLink(){if(!currentLink)refresh();if(!currentLink)return;try{await navigator.clipboard.writeText(currentLink);el('status').textContent='UPI link copied.';}catch(e){el('status').textContent='Copy not available. Select and copy the link above.';}}
+async function copyDetails(){const s='UPI ID: '+el('vpa').value.trim()+'\nAmount: ₹'+el('amount').value.trim();try{await navigator.clipboard.writeText(s);el('status').textContent='UPI ID and amount copied.';}catch(e){el('status').textContent=s;}}
+['vpa','name','amount','note'].forEach(id=>el(id).addEventListener('input',refresh));refresh();
+</script></body></html>
